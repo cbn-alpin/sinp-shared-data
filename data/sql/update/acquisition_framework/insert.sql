@@ -183,6 +183,7 @@ BEGIN
             FROM gn_imports.${afImportTable} AS afit,
                 json_array_elements(array_to_json(afit.cor_actors_organism)) elems
             WHERE afit.meta_last_action = 'I'
+                AND (COALESCE(utilisateurs.get_id_organism_by_name(elems ->> 0), utilisateurs.get_id_organism_by_uuid((elems ->> 0)::uuid))) IS NOT NULL
             ORDER BY afit.gid ASC
             LIMIT step
             OFFSET offsetCnt
@@ -208,6 +209,7 @@ BEGIN
                 json_array_elements(array_to_json(afit.cor_actors_user)) elems,
                 json_array_elements(array_to_json(afit.cor_actors_organism)) elemso
             WHERE afit.meta_last_action = 'I'
+                -- AND (COALESCE(utilisateurs.get_id_role_by_identifier(elems ->> 0), utilisateurs.get_id_role_by_uuid((elems ->> 0)::uuid))) IS NOT NULL
             ORDER BY afit.gid ASC
             LIMIT step
             OFFSET offsetCnt

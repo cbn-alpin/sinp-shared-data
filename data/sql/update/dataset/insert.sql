@@ -123,6 +123,7 @@ BEGIN
             FROM gn_imports.${datasetImportTable} AS dit,
                 json_array_elements(array_to_json(dit.cor_actors_organism)) elems
             WHERE dit.meta_last_action = 'I'
+                AND (COALESCE(utilisateurs.get_id_organism_by_name(elems ->> 0), utilisateurs.get_id_organism_by_uuid((elems ->> 0)::uuid))) IS NOT NULL
             ORDER BY dit.gid ASC
             LIMIT step
             OFFSET offsetCnt
@@ -145,6 +146,7 @@ BEGIN
             FROM gn_imports.${datasetImportTable} AS dit,
                 json_array_elements(array_to_json(dit.cor_actors_user)) elems
             WHERE dit.meta_last_action = 'I'
+                AND (COALESCE(utilisateurs.get_id_role_by_identifier(elems ->> 0), utilisateurs.get_id_role_by_uuid((elems ->> 0)::uuid))) IS NOT NULL
             ORDER BY dit.gid ASC
             LIMIT step
             OFFSET offsetCnt
