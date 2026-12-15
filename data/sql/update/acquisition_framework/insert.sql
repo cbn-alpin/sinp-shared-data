@@ -168,6 +168,20 @@ BEGIN
         GET DIAGNOSTICS affectedRows = ROW_COUNT;
         RAISE NOTICE 'Inserted "objectifs" link rows: %', affectedRows ;
 
+        RAISE NOTICE '-------------------------------------------------' ;
+        RAISE NOTICE 'Checking all links between acquisition framework and actor have at least one of id_organism and id_role' ;
+        SELECT COUNT(DISTINCT afit.gid)
+        INTO affectedRows
+        FROM gn_imports.${afImportTable} AS afit,
+            json_array_elements(array_to_json(afit.cor_actors_user)) elems,
+            json_array_elements(array_to_json(afit.cor_actors_organism)) elemso
+        WHERE afit.meta_last_action = 'I'
+            AND (COALESCE(utilisateurs.get_id_role_by_identifier(elems ->> 0), utilisateurs.get_id_role_by_uuid((elems ->> 0)::uuid))) IS NULL
+            AND (COALESCE(utilisateurs.get_id_organism_by_name(elemso ->> 0), utilisateurs.get_id_organism_by_uuid((elemso ->> 0)::uuid))) IS NULL ;
+
+        IF affectedRows > 0 THEN
+            RAISE EXCEPTION 'Found % acquisition framework import rows with null id_role and id_organism', affectedRows ;
+        END IF ;
 
         RAISE NOTICE '-------------------------------------------------' ;
         RAISE NOTICE 'Insert link between acquisition framework and actor => ORGANISM' ;
@@ -197,19 +211,16 @@ BEGIN
         INSERT INTO gn_meta.cor_acquisition_framework_actor (
             id_acquisition_framework,
             id_role,
-            id_organism,
             id_nomenclature_actor_role
         )
             SELECT
                 COALESCE(gn_meta.get_id_acquisition_framework_by_name(afit.name), gn_meta.get_id_acquisition_framework_by_uuid(afit.unique_id)),
                 COALESCE(utilisateurs.get_id_role_by_identifier(elems ->> 0), utilisateurs.get_id_role_by_uuid((elems ->> 0)::uuid)),
-                COALESCE(utilisateurs.get_id_organism_by_name(elemso ->> 0), utilisateurs.get_id_organism_by_uuid((elemso ->> 0)::uuid)),
                 ref_nomenclatures.get_id_nomenclature('ROLE_ACTEUR', elems ->> 1)
             FROM gn_imports.${afImportTable} AS afit,
-                json_array_elements(array_to_json(afit.cor_actors_user)) elems,
-                json_array_elements(array_to_json(afit.cor_actors_organism)) elemso
+                json_array_elements(array_to_json(afit.cor_actors_user)) elems
             WHERE afit.meta_last_action = 'I'
-                -- AND (COALESCE(utilisateurs.get_id_role_by_identifier(elems ->> 0), utilisateurs.get_id_role_by_uuid((elems ->> 0)::uuid))) IS NOT NULL
+                AND (COALESCE(utilisateurs.get_id_role_by_identifier(elems ->> 0), utilisateurs.get_id_role_by_uuid((elems ->> 0)::uuid))) IS NOT NULL
             ORDER BY afit.gid ASC
             LIMIT step
             OFFSET offsetCnt
