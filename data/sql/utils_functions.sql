@@ -50,6 +50,29 @@ $function$ ;
 
 
 \echo '-------------------------------------------------------------------------------'
+\echo 'Set function "get_id_area_by_name()"'
+CREATE OR REPLACE FUNCTION ref_geo.get_id_area_by_name(type_code VARCHAR, area_name VARCHAR)
+ RETURNS integer
+ LANGUAGE plpgsql
+ IMMUTABLE
+AS $function$
+    -- Function which return the id_area from l_areas
+    DECLARE id_area integer;
+
+    BEGIN
+        SELECT INTO id_area id_area
+        FROM ref_geo.l_areas AS a
+            JOIN ref_geo.bib_areas_types AS t
+                ON t.id_type = a.id_type
+        WHERE t.type_code = type_code
+            AND a.area_name = area_name ;
+
+        RETURN id_area ;
+    END;
+$function$
+;
+
+\echo '-------------------------------------------------------------------------------'
 \echo 'Set function "get_id_acquisition_framework_by_name()"'
 CREATE OR REPLACE FUNCTION gn_meta.get_id_acquisition_framework_by_name(afName character varying)
     RETURNS integer
