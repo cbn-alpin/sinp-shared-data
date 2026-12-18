@@ -83,6 +83,9 @@ CREATE TABLE gn_imports.:syntheseImportTable AS
     FROM gn_synthese.synthese
 WITH NO DATA ;
 
+ALTER TABLE gn_imports.:syntheseImportTable
+    ALTER COLUMN place_name TYPE text;
+
 
 \echo '-------------------------------------------------------------------------------'
 \echo 'Add primary key on imports syntheses table'
@@ -98,7 +101,7 @@ ALTER TABLE gn_imports.:syntheseImportTable OWNER TO :gnDbOwner ;
 
 
 \echo '-------------------------------------------------------------------------------'
-\echo 'Copy CVS file to import syntheses table'
+\echo 'Copy CSV file to import syntheses table'
 COPY gn_imports.:syntheseImportTable (
     unique_id_sinp,
     unique_id_sinp_grp,
@@ -165,6 +168,13 @@ COPY gn_imports.:syntheseImportTable (
 )
 FROM :'csvFilePath'
 WITH CSV HEADER DELIMITER E'\t' NULL '\N' ;
+
+UPDATE gn_imports.:syntheseImportTable
+SET place_name = LEFT(place_name, 500)
+WHERE length(place_name) > 500;
+
+ALTER TABLE gn_imports.:syntheseImportTable
+    ALTER COLUMN place_name TYPE VARCHAR(500);
 
 
 \echo '-------------------------------------------------------------------------------'
